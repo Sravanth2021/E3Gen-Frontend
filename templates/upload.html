@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Image - E3Gen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="upload-section">
+        <h1>Generate Avatar</h1>
+        <p>Upload an image to create your custom 3D avatar</p>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📤</div>
+            <h3>Drag & Drop Image Here</h3>
+            <p>or</p>
+            <label for="imageInput" class="btn btn-primary">Choose File</label>
+            <input type="file" id="imageInput" accept=".png,.jpg,.jpeg,.bmp,.tiff" style="display:none;">
+            <p class="upload-info">Supported formats: PNG, JPG, BMP, TIFF (Max 50MB)</p>
+        </div>
+
+        <div id="previewSection" style="display:none;">
+            <h3>Image Preview</h3>
+            <img id="imagePreview" style="max-width: 100%; max-height: 400px; margin-top: 10px;">
+            <div class="form-group" style="margin-top: 20px;">
+                <label for="configSelect">Configuration:</label>
+                <select id="configSelect" class="form-control">
+                    <option value="configs/ssdnerf_avatar_uncond_thuman_conv_16bit.py">Default (Conv 16-bit)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="checkpointPath">Checkpoint Path:</label>
+                <input type="text" id="checkpointPath" class="form-control" placeholder="e.g., work_dirs/avatar_model.pth" required>
+            </div>
+
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" id="novelViewCheck"> Generate 36 Novel Views
+                </label>
+                <label>
+                    <input type="checkbox" id="animateCheck"> Enable Animation
+                </label>
+            </div>
+
+            <button id="generateBtn" class="btn btn-success btn-lg" style="margin-top: 20px;">Generate Avatar</button>
+            <button id="resetBtn" class="btn btn-secondary" style="margin-top: 20px;">Clear & Upload Another</button>
+        </div>
+
+        <div id="uploadHistory" style="margin-top: 40px;">
+            <h3>Recent Uploads</h3>
+            {% if history %}
+                <div class="image-grid">
+                    {% for item in history %}
+                        <div class="image-item">
+                            <img src="{{ item.path }}" alt="uploaded image">
+                            <p class="filename">{{ item.filename }}</p>
+                            <button class="btn btn-small" onclick="selectFromHistory('{{ item.path }}', '{{ item.filename }}')">Use This</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No previous uploads yet</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div id="processingModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <h2>Processing Avatar</h2>
+        <div class="spinner"></div>
+        <p>Your avatar is being generated. This may take several minutes...</p>
+        <div id="progressBar">
+            <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <p id="statusMessage">Status: Initializing...</p>
+    </div>
+</div>
+
+<script>
+const uploadArea = document.getElementById('uploadArea');
+const imageInput = document.getElementById('imageInput');
+const previewSection = document.getElementById('previewSection');
+const imagePreview = document.getElementById('imagePreview');
+const generateBtn = document.getElementById('generateBtn');
+const resetBtn = document.getElementById('resetBtn');
+const processingModal = document.getElementById('processingModal');
+let currentImagePath = '';
+let currentFilename = '';
+
+// Drag and drop
+uploadArea.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#4CAF50';
+    uploadArea.style.backgroundColor = '#f0f8f0';
+});
+
+uploadArea.addEventListener('dragleave', () => {
+    uploadArea.style.borderColor = '#ddd';
+    uploadArea.style.backgroundColor = 'transparent';
+});
+
+uploadArea.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadArea.style.borderColor = '#ddd';
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        handleImageUpload(files[0]);
+    }
+});
+
+// File input
+imageInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        handleImageUpload(e.target.files[0]);
+    }
+});
+
+function handleImageUpload(file) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    fetch('/upload', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            currentImagePath = data.path;
+            currentFilename = data.filename;
+            imagePreview.src = data.path;
+            uploadArea.style.display = 'none';
+            previewSection.style.display = 'block';
+            showNotification('Image uploaded successfully!', 'success');
+        } else {
+            showNotification(data.error || 'Upload failed', 'error');
+        }
+    })
+    .catch(error => {
+        showNotification('Error uploading image: ' + error.message, 'error');
+    });
+}
+
+function selectFromHistory(imagePath, filename) {
+    currentImagePath = imagePath;
+    currentFilename = filename;
+    imagePreview.src = imagePath;
+    uploadArea.style.display = 'none';
+    previewSection.style.display = 'block';
+    showNotification('Image selected!', 'success');
+}
+
+resetBtn.addEventListener('click', () => {
+    imageInput.value = '';
+    currentImagePath = '';
+    currentFilename = '';
+    uploadArea.style.display = 'block';
+    previewSection.style.display = 'none';
+    imagePreview.src = '';
+});
+
+generateBtn.addEventListener('click', () => {
+    const checkpoint = document.getElementById('checkpointPath').value;
+    const config = document.getElementById('configSelect').value;
+    
+    if (!checkpoint) {
+        showNotification('Please enter checkpoint path', 'error');
+        return;
+    }
+
+    processingModal.style.display = 'block';
+    
+    fetch('/generate', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            image_path: currentImagePath,
+            checkpoint_path: checkpoint,
+            config_path: config
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.job_id) {
+            pollJobStatus(data.job_id);
+        } else {
+            showNotification(data.error || 'Generation failed', 'error');
+            processingModal.style.display = 'none';
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'error');
+        processingModal.style.display = 'none';
+    });
+});
+
+function pollJobStatus(jobId, attempts = 0) {
+    const maxAttempts = 300; // 5 minutes polling
+    
+    fetch(`/status/${jobId}`)
+        .then(response => response.json())
+        .then(data => {
+            const statusMsg = document.getElementById('statusMessage');
+            const progressFill = document.getElementById('progressFill');
+            
+            if (data.status === 'completed') {
+                progressFill.style.width = '100%';
+                statusMsg.textContent = 'Status: Avatar generation complete!';
+                setTimeout(() => {
+                    processingModal.style.display = 'none';
+                    window.location.href = `/results`;
+                }, 2000);
+            } else if (data.status === 'processing' || data.status === 'queued') {
+                const progress = Math.min((attempts / maxAttempts) * 100, 90);
+                progressFill.style.width = progress + '%';
+                statusMsg.textContent = `Status: ${data.status}...`;
+                
+                if (attempts < maxAttempts) {
+                    setTimeout(() => pollJobStatus(jobId, attempts + 1), 1000);
+                }
+            } else {
+                statusMsg.textContent = 'Status: Error - ' + (data.error || 'Unknown error');
+                setTimeout(() => processingModal.style.display = 'none', 3000);
+            }
+        })
+        .catch(error => {
+            const statusMsg = document.getElementById('statusMessage');
+            statusMsg.textContent = 'Error checking status';
+        });
+}
+
+function showNotification(message, type = 'info') {
+    const div = document.createElement('div');
+    div.className = `alert alert-${type}`;
+    div.textContent = message;
+    document.body.insertBefore(div, document.body.firstChild);
+    setTimeout(() => div.remove(), 3000);
+}
+</script>
+{% endblock %}

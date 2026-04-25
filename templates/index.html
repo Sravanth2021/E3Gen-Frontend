@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}E3Gen - Avatar Generation System{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <div class="hero-content">
+            <h1>Create Your 3D Avatar</h1>
+            <p>Turn your photo into an awesome 3D avatar in minutes</p>
+            <div class="hero-buttons">
+                <a href="/upload" class="btn btn-primary btn-lg">Make Avatar</a>
+                <a href="/gallery" class="btn btn-secondary btn-lg">See Examples</a>
+            </div>
+        </div>
+        <div class="hero-image">
+            <div class="placeholder-image">
+                <svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="300" height="300" fill="#fff"/>
+                    <circle cx="150" cy="100" r="40" fill="#ff6b6b"/>
+                    <ellipse cx="150" cy="180" rx="50" ry="60" fill="#ff6b6b"/>
+                    <circle cx="120" cy="160" r="15" fill="#ff6b6b"/>
+                    <circle cx="180" cy="160" r="15" fill="#ff6b6b"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="features">
+    <div class="container">
+        <h2>What You Can Do</h2>
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="feature-icon">📸</div>
+                <h3>Upload a Photo</h3>
+                <p>Just snap a clear photo and upload it</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔄</div>
+                <h3>360 Views</h3>
+                <p>See your avatar from all angles</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">👕</div>
+                <h3>Change Clothes</h3>
+                <p>Try different outfits on your avatar</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">✏️</div>
+                <h3>Edit Details</h3>
+                <p>Customize colors and textures</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎬</div>
+                <h3>Animate It</h3>
+                <p>Make your avatar come to life</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">⚡</div>
+                <h3>Fast & Easy</h3>
+                <p>No complicated tools needed</p>
+            </div>
+        </div>
+    </section>
+
+<section class="how-it-works">
+    <div class="container">
+        <h2>How It Works</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>Upload</h3>
+                <p>Pick a photo of yourself</p>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>Configure</h3>
+                <p>Choose your settings</p>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <h3>Generate</h3>
+                <p>We create your avatar</p>
+            </div>
+            <div class="step">
+                <div class="step-number">4</div>
+                <h3>Download</h3>
+                <p>Get your awesome avatar</p>
+            </div>
+        </div>
+    </section>
+
+<section class="cta">
+    <div class="container">
+        <h2>Let's Make Your Avatar!</h2>
+        <p>It only takes a few minutes</p>
+        <a href="/upload" class="btn btn-primary btn-lg">Get Started</a>
+    </div>
+</section>
+
+{% endblock %}

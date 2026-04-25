@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Documentation - E3Gen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>E3Gen API Documentation</h1>
+
+    <section class="api-docs">
+        <h2>Getting Started</h2>
+        <p>E3Gen provides a Flask web application for generating and editing 3D avatars.</p>
+
+        <h2>Endpoints</h2>
+
+        <div class="endpoint">
+            <h3>POST /upload</h3>
+            <p>Upload an image for avatar generation</p>
+            <pre><code>curl -F "image=@photo.jpg" http://localhost:5000/upload</code></pre>
+            <p><strong>Response:</strong></p>
+            <pre><code>{
+  "success": true,
+  "filename": "20240101_120000_photo.jpg",
+  "path": "/uploads/20240101_120000_photo.jpg"
+}</code></pre>
+        </div>
+
+        <div class="endpoint">
+            <h3>POST /generate</h3>
+            <p>Generate avatar from uploaded image</p>
+            <pre><code>curl -X POST http://localhost:5000/generate \
+  -H "Content-Type: application/json" \
+  -d '{
+    "image_path": "/uploads/photo.jpg",
+    "checkpoint_path": "work_dirs/avatar_model.pth",
+    "config_path": "configs/ssdnerf_avatar_uncond_thuman_conv_16bit.py"
+  }'</code></pre>
+            <p><strong>Response:</strong></p>
+            <pre><code>{
+  "job_id": "20240101_120000",
+  "status": "queued",
+  "message": "Avatar generation queued"
+}</code></pre>
+        </div>
+
+        <div class="endpoint">
+            <h3>POST /novel-view</h3>
+            <p>Generate 36 novel views of avatar</p>
+            <pre><code>curl -X POST http://localhost:5000/novel-view \
+  -H "Content-Type: application/json" \
+  -d '{
+    "checkpoint_path": "work_dirs/avatar_model.pth"
+  }'</code></pre>
+        </div>
+
+        <div class="endpoint">
+            <h3>POST /attribute-transfer</h3>
+            <p>Transfer clothing attributes</p>
+            <pre><code>curl -X POST http://localhost:5000/attribute-transfer \
+  -H "Content-Type: application/json" \
+  -d '{
+    "checkpoint_path": "work_dirs/avatar_model.pth",
+    "upper_cloth": "shirt",
+    "pants": "jeans"
+  }'</code></pre>
+        </div>
+
+        <div class="endpoint">
+            <h3>POST /edit</h3>
+            <p>Edit avatar texture</p>
+            <pre><code>curl -X POST http://localhost:5000/edit \
+  -H "Content-Type: application/json" \
+  -d '{
+    "checkpoint_path": "work_dirs/avatar_model.pth",
+    "edit_region": "face"
+  }'</code></pre>
+        </div>
+
+        <div class="endpoint">
+            <h3>GET /status/&lt;job_id&gt;</h3>
+            <p>Check job status</p>
+            <pre><code>curl http://localhost:5000/status/20240101_120000</code></pre>
+            <p><strong>Response:</strong></p>
+            <pre><code>{
+  "job_id": "20240101_120000",
+  "status": "processing",
+  "files_generated": 5
+}</code></pre>
+        </div>
+
+        <h2>Configuration</h2>
+        <p>Configure the Flask app by editing the <code>app.py</code> file:</p>
+        <ul>
+            <li><strong>UPLOAD_FOLDER:</strong> Directory to store uploaded images</li>
+            <li><strong>MAX_CONTENT_LENGTH:</strong> Maximum file size (default: 50MB)</li>
+            <li><strong>OUTPUT_FOLDER:</strong> Directory to store generation results</li>
+        </ul>
+
+        <h2>Requirements</h2>
+        <p>See <code>requirements.txt</code> for Python dependencies</p>
+
+        <h2>Running the Application</h2>
+        <pre><code>python app.py</code></pre>
+        <p>The app will run on <code>http://localhost:5000</code></p>
+
+        <h2>Features</h2>
+        <ul>
+            <li>Image-to-Avatar generation</li>
+            <li>Novel view synthesis (36 views)</li>
+            <li>Clothing attribute transfer</li>
+            <li>Local texture editing</li>
+            <li>Animation support</li>
+            <li>Job status tracking</li>
+            <li>Image upload history</li>
+            <li>Results gallery</li>
+        </ul>
+
+        <h2>Supported Image Formats</h2>
+        <ul>
+            <li>PNG</li>
+            <li>JPG / JPEG</li>
+            <li>BMP</li>
+            <li>TIFF</li>
+        </ul>
+    </section>
+</div>
+
+<style>
+.api-docs {
+    max-width: 900px;
+}
+
+.endpoint {
+    background: #f5f5f5;
+    padding: 20px;
+    margin: 20px 0;
+    border-left: 4px solid #4CAF50;
+    border-radius: 4px;
+}
+
+.endpoint h3 {
+    margin-top: 0;
+    color: #4CAF50;
+}
+
+.endpoint pre {
+    background: #333;
+    color: #0f0;
+    padding: 15px;
+    border-radius: 4px;
+    overflow-x: auto;
+}
+
+.endpoint code {
+    font-family: 'Courier New', monospace;
+}
+</style>
+{% endblock %}

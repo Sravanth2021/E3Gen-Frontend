@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+
+{% block title %}Results - E3Gen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Generation Results</h1>
+    
+    <div class="results-section">
+        <div class="mode-selector">
+            <h3>Processing Modes Available:</h3>
+            <div class="mode-buttons">
+                <button class="mode-btn active" data-mode="synthesis">Novel View Synthesis</button>
+                <button class="mode-btn" data-mode="transfer">Attribute Transfer</button>
+                <button class="mode-btn" data-mode="edit">Texture Editing</button>
+                <button class="mode-btn" data-mode="animate">Animation</button>
+            </div>
+        </div>
+
+        <div id="synthesisMode" class="mode-content">
+            <h2>Novel View Synthesis</h2>
+            <p>Generate 36 novel views of your avatar from different camera angles</p>
+            <form class="processing-form">
+                <div class="form-group">
+                    <label for="checkpointPath1">Checkpoint Path:</label>
+                    <input type="text" id="checkpointPath1" class="form-control" placeholder="work_dirs/avatar_model.pth" required>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="generateNovelViews()">Generate Views</button>
+            </form>
+        </div>
+
+        <div id="transferMode" class="mode-content" style="display:none;">
+            <h2>Attribute Transfer</h2>
+            <p>Change your avatar's clothing attributes</p>
+            <form class="processing-form">
+                <div class="form-group">
+                    <label for="checkpointPath2">Checkpoint Path:</label>
+                    <input type="text" id="checkpointPath2" class="form-control" placeholder="work_dirs/avatar_model.pth" required>
+                </div>
+                <div class="form-group">
+                    <label for="upperCloth">Upper Cloth Style:</label>
+                    <select id="upperCloth" class="form-control">
+                        <option value="">None</option>
+                        <option value="shirt">T-Shirt</option>
+                        <option value="jacket">Jacket</option>
+                        <option value="sweater">Sweater</option>
+                        <option value="formal">Formal Shirt</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="pants">Pants Style:</label>
+                    <select id="pants" class="form-control">
+                        <option value="">None</option>
+                        <option value="jeans">Jeans</option>
+                        <option value="casual">Casual Pants</option>
+                        <option value="formal">Formal Pants</option>
+                        <option value="shorts">Shorts</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="attributeTransfer()">Apply Changes</button>
+            </form>
+        </div>
+
+        <div id="editMode" class="mode-content" style="display:none;">
+            <h2>Texture Editing</h2>
+            <p>Edit specific regions of your avatar's texture</p>
+            <form class="processing-form">
+                <div class="form-group">
+                    <label for="checkpointPath3">Checkpoint Path:</label>
+                    <input type="text" id="checkpointPath3" class="form-control" placeholder="work_dirs/avatar_model.pth" required>
+                </div>
+                <div class="form-group">
+                    <label for="editRegion">Region to Edit:</label>
+                    <select id="editRegion" class="form-control">
+                        <option value="">Select a region</option>
+                        <option value="face">Face</option>
+                        <option value="hair">Hair</option>
+                        <option value="upper_body">Upper Body</option>
+                        <option value="lower_body">Lower Body</option>
+                        <option value="hands">Hands</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editMask">Edit Mask:</label>
+                    <input type="file" id="editMask" accept=".png,.jpg,.jpeg" class="form-control">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="editTexture()">Apply Edit</button>
+            </form>
+        </div>
+
+        <div id="animateMode" class="mode-content" style="display:none;">
+            <h2>Animation</h2>
+            <p>Animate your avatar using motion capture data</p>
+            <form class="processing-form">
+                <div class="form-group">
+                    <label for="checkpointPath4">Checkpoint Path:</label>
+                    <input type="text" id="checkpointPath4" class="form-control" placeholder="work_dirs/avatar_model.pth" required>
+                </div>
+                <div class="form-group">
+                    <label for="motionFile">Motion File (AMASS format):</label>
+                    <input type="file" id="motionFile" accept=".npz" class="form-control">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="animateAvatar()">Generate Animation</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="processingModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <h2>Processing</h2>
+        <div class="spinner"></div>
+        <p id="processingText">Please wait...</p>
+        <div class="progress-bar">
+            <div id="progressFill" class="progress-fill"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        
+        const mode = this.dataset.mode;
+        document.querySelectorAll('.mode-content').forEach(content => content.style.display = 'none');
+        document.getElementById(mode + 'Mode').style.display = 'block';
+    });
+});
+
+function generateNovelViews() {
+    const checkpoint = document.getElementById('checkpointPath1').value;
+    if (!checkpoint) {
+        showNotification('Please enter checkpoint path', 'error');
+        return;
+    }
+
+    showProcessing('Generating 36 novel views...');
+
+    fetch('/novel-view', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ checkpoint_path: checkpoint })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.job_id) {
+            pollJobStatus(data.job_id, 'Novel View Synthesis');
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'error');
+        document.getElementById('processingModal').style.display = 'none';
+    });
+}
+
+function attributeTransfer() {
+    const checkpoint = document.getElementById('checkpointPath2').value;
+    const upperCloth = document.getElementById('upperCloth').value;
+    const pants = document.getElementById('pants').value;
+
+    if (!checkpoint) {
+        showNotification('Please enter checkpoint path', 'error');
+        return;
+    }
+
+    showProcessing('Applying attribute transfer...');
+
+    fetch('/attribute-transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            checkpoint_path: checkpoint,
+            upper_cloth: upperCloth,
+            pants: pants
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.job_id) {
+            pollJobStatus(data.job_id, 'Attribute Transfer');
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'error');
+        document.getElementById('processingModal').style.display = 'none';
+    });
+}
+
+function editTexture() {
+    const checkpoint = document.getElementById('checkpointPath3').value;
+    const region = document.getElementById('editRegion').value;
+
+    if (!checkpoint || !region) {
+        showNotification('Please fill in all required fields', 'error');
+        return;
+    }
+
+    showProcessing('Applying texture edits...');
+
+    fetch('/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            checkpoint_path: checkpoint,
+            edit_region: region
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.job_id) {
+            pollJobStatus(data.job_id, 'Texture Editing');
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'error');
+        document.getElementById('processingModal').style.display = 'none';
+    });
+}
+
+function animateAvatar() {
+    const checkpoint = document.getElementById('checkpointPath4').value;
+
+    if (!checkpoint) {
+        showNotification('Please enter checkpoint path', 'error');
+        return;
+    }
+
+    showProcessing('Generating animation...');
+
+    fetch('/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            checkpoint_path: checkpoint,
+            mode: 'animate'
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.job_id) {
+            pollJobStatus(data.job_id, 'Animation');
+        }
+    })
+    .catch(error => {
+        showNotification('Error: ' + error.message, 'error');
+        document.getElementById('processingModal').style.display = 'none';
+    });
+}
+
+function showProcessing(text) {
+    document.getElementById('processingText').textContent = text;
+    document.getElementById('processingModal').style.display = 'block';
+}
+
+function pollJobStatus(jobId, processType, attempts = 0) {
+    const maxAttempts = 300;
+
+    fetch(`/status/${jobId}`)
+        .then(response => response.json())
+        .then(data => {
+            const progressFill = document.getElementById('progressFill');
+            const progress = Math.min((attempts / maxAttempts) * 100, 90);
+            progressFill.style.width = progress + '%';
+
+            if (data.status === 'completed') {
+                progressFill.style.width = '100%';
+                setTimeout(() => {
+                    document.getElementById('processingModal').style.display = 'none';
+                    showNotification(processType + ' completed!', 'success');
+                    window.location.href = '/gallery';
+                }, 1000);
+            } else if (attempts < maxAttempts) {
+                setTimeout(() => pollJobStatus(jobId, processType, attempts + 1), 1000);
+            }
+        });
+}
+
+function showNotification(message, type = 'info') {
+    const div = document.createElement('div');
+    div.className = `alert alert-${type}`;
+    div.textContent = message;
+    document.body.insertBefore(div, document.body.firstChild);
+    setTimeout(() => div.remove(), 3000);
+}
+</script>
+{% endblock %}

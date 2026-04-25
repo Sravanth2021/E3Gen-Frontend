@@ -1,0 +1,76 @@
+{
+  "name": "E3Gen-Frontend",
+  "version": "1.0.0",
+  "description": "Modern Flask web interface for E3Gen avatar generation",
+  "author": "E3Gen Contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/olivia23333/E3Gen"
+  },
+  "python_version": "3.7+",
+  "keywords": [
+    "e3gen",
+    "avatar",
+    "3d-generation",
+    "flask",
+    "web-application",
+    "avatar-generation",
+    "neural-radiance-fields"
+  ],
+  "main_file": "app.py",
+  "dependencies": {
+    "Flask": "2.3.0+",
+    "Flask-CORS": "4.0.0+",
+    "Werkzeug": "2.3.0+",
+    "Pillow": "10.0.0+",
+    "numpy": "1.24.0+"
+  },
+  "structure": {
+    "app.py": "Main Flask application",
+    "templates": {
+      "base.html": "Base template with navbar and footer",
+      "index.html": "Homepage with features and CTAs",
+      "upload.html": "Image upload and preview",
+      "results.html": "Processing modes and results",
+      "gallery.html": "Generated avatars gallery",
+      "docs.html": "API documentation"
+    },
+    "static": {
+      "css/style.css": "Responsive styling",
+      "js/script.js": "Client-side JavaScript"
+    }
+  },
+  "routes": {
+    "GET /": "Homepage",
+    "GET /upload": "Upload page",
+    "POST /upload": "Handle image upload",
+    "POST /generate": "Generate avatar",
+    "POST /novel-view": "Generate novel views",
+    "POST /attribute-transfer": "Transfer clothing",
+    "POST /edit": "Edit texture",
+    "GET /status/<job_id>": "Check job status",
+    "GET /results": "View results",
+    "GET /gallery": "Browse gallery",
+    "GET /docs": "API documentation",
+    "GET /api/config": "Get configuration"
+  },
+  "environment": {
+    "FLASK_ENV": "development|production",
+    "FLASK_DEBUG": "True|False",
+    "SECRET_KEY": "your-secret-key",
+    "MAX_CONTENT_LENGTH": "52428800"
+  },
+  "supported_formats": [
+    "PNG",
+    "JPG",
+    "JPEG",
+    "BMP",
+    "TIFF"
+  ],
+  "max_upload_size": "50 MB",
+  "deployment": {
+    "development": "python app.py",
+    "production": "gunicorn -w 4 -b 0.0.0.0:5000 app:app"
+  }
+}
