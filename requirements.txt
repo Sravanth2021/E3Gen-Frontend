@@ -1,6 +1,20 @@
-Flask==2.3.0
+Flask>=3.0.0
 Flask-CORS==4.0.0
-Werkzeug==2.3.0
-Pillow==11.0.0
+Pillow
 numpy>=2.1.0
 python-dotenv==1.0.0
+
+# E3Gen Dependencies
+torch
+torchvision
+einops==0.6.0
+lpips==0.1.4
+matplotlib
+opencv-python
+packaging
+scipy>=1.9.0
+setuptools
+six
+tqdm
+trimesh>=3.16.2
+tensorboard

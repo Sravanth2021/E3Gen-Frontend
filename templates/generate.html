@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Avatar - E3Gen{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="upload-section">
+        <h1>Generate Avatar</h1>
+        <p>Generate a custom 3D avatar using our advanced diffusion model</p>
+
+        <div class="form-section">
+            <div class="form-group">
+                <label for="configSelect">Configuration:</label>
+                <select id="configSelect" class="form-control">
+                    <option value="configs/ssdnerf_avatar_uncond_thuman_conv_16bit.py">Default (Conv 16-bit)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="imagePath">Image Path:</label>
+                <input type="text" id="imagePath" class="form-control" placeholder="e.g., uploads/your_image.png" required>
+                <small class="form-text text-muted">Use a path under the uploads folder or a full local path.</small>
+            </div>
+
+            <div class="form-group">
+                <label for="checkpointPath">Checkpoint Path:</label>
+                <input type="text" id="checkpointPath" class="form-control" placeholder="e.g., work_dirs/avatar_model.pth" required>
+            </div>
+
+            <div class="checkbox-group">
+                <label>
+                    <input type="checkbox" id="novelViewCheck"> Generate 36 Novel Views
+                </label>
+                <label>
+                    <input type="checkbox" id="animateCheck"> Enable Animation
+                </label>
+            </div>
+
+            <button id="generateBtn" class="btn btn-success btn-lg" style="margin-top: 20px;">Generate Avatar</button>
+        </div>
+    </div>
+</div>
+
+<div id="processingModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <h2>Generating Avatar</h2>
+        <div class="spinner"></div>
+        <p>Your avatar is being generated. This may take several minutes...</p>
+        <div id="progressBar">
+            <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <p id="statusMessage">Status: Initializing...</p>
+    </div>
+</div>
+
+<script>
+const generateBtn = document.getElementById('generateBtn');
+const processingModal = document.getElementById('processingModal');
+const configSelect = document.getElementById('configSelect');
+const imagePath = document.getElementById('imagePath');
+const checkpointPath = document.getElementById('checkpointPath');
+const novelViewCheck = document.getElementById('novelViewCheck');
+const animateCheck = document.getElementById('animateCheck');
+
+generateBtn.addEventListener('click', async () => {
+    const image_path = imagePath.value.trim();
+    const checkpoint = checkpointPath.value.trim();
+
+    if (!image_path) {
+        alert('Please enter an image path');
+        return;
+    }
+
+    if (!checkpoint) {
+        alert('Please enter a checkpoint path');
+        return;
+    }
+
+    const data = {
+        image_path: image_path,
+        config_path: configSelect.value,
+        checkpoint_path: checkpoint,
+        novel_view: novelViewCheck.checked,
+        animate: animateCheck.checked
+    };
+
+    processingModal.style.display = 'block';
+
+    try {
+        const response = await fetch('/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            // Start polling for status
+            pollStatus(result.job_id);
+        } else {
+            alert('Error: ' + result.error);
+            processingModal.style.display = 'none';
+        }
+    } catch (error) {
+        alert('Error: ' + error.message);
+        processingModal.style.display = 'none';
+    }
+});
+
+async function pollStatus(jobId) {
+    try {
+        const response = await fetch(`/status/${jobId}`);
+        const status = await response.json();
+
+        document.getElementById('statusMessage').textContent = `Status: ${status.status}`;
+
+        if (status.status === 'completed') {
+            processingModal.style.display = 'none';
+            window.location.href = `/results`;
+        } else if (status.status === 'failed') {
+            alert('Generation failed');
+            processingModal.style.display = 'none';
+        } else {
+            setTimeout(() => pollStatus(jobId), 5000);
+        }
+    } catch (error) {
+        setTimeout(() => pollStatus(jobId), 5000);
+    }
+}
+</script>
+
+{% endblock %}

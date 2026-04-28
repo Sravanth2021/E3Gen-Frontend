@@ -8,29 +8,16 @@
 
     <section class="api-docs">
         <h2>Getting Started</h2>
-        <p>E3Gen provides a Flask web application for generating and editing 3D avatars.</p>
+        <p>E3Gen provides a Flask web application for generating and editing 3D avatars using diffusion models.</p>
 
         <h2>Endpoints</h2>
 
         <div class="endpoint">
-            <h3>POST /upload</h3>
-            <p>Upload an image for avatar generation</p>
-            <pre><code>curl -F "image=@photo.jpg" http://localhost:5000/upload</code></pre>
-            <p><strong>Response:</strong></p>
-            <pre><code>{
-  "success": true,
-  "filename": "20240101_120000_photo.jpg",
-  "path": "/uploads/20240101_120000_photo.jpg"
-}</code></pre>
-        </div>
-
-        <div class="endpoint">
             <h3>POST /generate</h3>
-            <p>Generate avatar from uploaded image</p>
+            <p>Generate a new avatar using diffusion model</p>
             <pre><code>curl -X POST http://localhost:5000/generate \
   -H "Content-Type: application/json" \
   -d '{
-    "image_path": "/uploads/photo.jpg",
     "checkpoint_path": "work_dirs/avatar_model.pth",
     "config_path": "configs/ssdnerf_avatar_uncond_thuman_conv_16bit.py"
   }'</code></pre>
@@ -90,8 +77,6 @@
         <h2>Configuration</h2>
         <p>Configure the Flask app by editing the <code>app.py</code> file:</p>
         <ul>
-            <li><strong>UPLOAD_FOLDER:</strong> Directory to store uploaded images</li>
-            <li><strong>MAX_CONTENT_LENGTH:</strong> Maximum file size (default: 50MB)</li>
             <li><strong>OUTPUT_FOLDER:</strong> Directory to store generation results</li>
         </ul>
 
